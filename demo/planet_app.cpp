@@ -3,6 +3,7 @@
 
 #define IsNotReleased(key) keyStates[key] != EAction::Release
 #define IsJustPressed(key) keyStates[key] == EAction::Press
+#define IsJustRelease(key) keyStates[key] == EAction::Release
 
 using namespace GEnums;
 
@@ -18,7 +19,7 @@ GPlanetApplication::GPlanetApplication()
 	engineListener.SubscribeMouseMoveEvent(this, &GPlanetApplication::_mouseMove);
 	engineListener.SubscribeMousePressEvent(this, &GPlanetApplication::_mousePress);
 
-	// world._initDebug();
+	world._initDebug();
 
 	_debugCube = world.NewActor();
 	_debugCube->AddComponent<GDrawable>(GVkMeshFactory::Cube(Scope, VOXEL_SIZE / 2, VOXEL_SIZE / 2, VOXEL_SIZE / 2), GMeshMaterial::Create(Scope));
@@ -141,7 +142,8 @@ void GPlanetApplication::_destroyVoxel()
 							: +VOXEL_SIZE;
 
 					Chunk *neighbour_chunk = world._atlass.GetChunkInPoint(neighbour_chunk_pos);
-					if (neighbour_chunk){
+					if (neighbour_chunk)
+					{
 						neighbour_chunk->dirty = true;
 					}
 				}
@@ -160,16 +162,31 @@ void GPlanetApplication::_destroyVoxel()
 	}
 }
 
+const int radians_arr[] = {0, 90, 180, -90};
+int selected_radisns[] = {0,0,0};
+
+void RadiansWrap(GPlanetWorld& world, int id){
+	selected_radisns[id]++;
+	if (selected_radisns[id] >= 4) selected_radisns[id] = 0;
+	world.radians[id] = radians_arr[selected_radisns[id]];
+}
+
 void GPlanetApplication::_updateCamera(float Delta)
 {
 	glm::vec3 translation(0.0);
 
-	if (IsNotReleased(EKey::R))
+	if (Released(EKey::Key_1)) RadiansWrap(world, 0);
+	if (Released(EKey::Key_2)) RadiansWrap(world, 1);
+	if (Released(EKey::Key_3)) RadiansWrap(world, 2);
+
+	if (Released(EKey::R))
 	{
 		camera_speed = DEFAULT_CAMERA_SPEED;
+		Camera.GetWorldMatrix().SetPosition(glm::dvec3{0., GEllipsoid::Rg, 0.});
+		auto m = Camera.GetWorldMatrix().LookAt(glm::dvec3{0, GEllipsoid::Rg, 1});
 		// world._redrawDirtyChunks(Scope);
-		auto prevPos = Camera.GetWorldMatrix().GetPosition();
-		world._initVoxels(prevPos);
+		// auto prevPos = Camera.GetWorldMatrix().GetPosition();
+		// world._initVoxels(prevPos);
 	}
 
 	if (mouseStates[EMouse::Middle] != EAction::Release)
@@ -208,7 +225,7 @@ void GPlanetApplication::Update(float Delta)
 	Window.SetTitle(("Procedural planet demo " + std::format("{:.1f}", 1.0 / Delta)).c_str());
 	_updateCamera(Delta);
 
-	_debugCube->GetTransform().GetLocalMatrix().Translate(glm::vec3{ 0.0, Delta * 100.0 * glm::sin(glm::fract(time) * glm::two_pi<double>()), 0.0 });
+	_debugCube->GetTransform().GetLocalMatrix().Translate(glm::vec3{0.0, Delta * 100.0 * glm::sin(glm::fract(time) * glm::two_pi<double>()), 0.0});
 	_debugCube->GetTransform().GetLocalMatrix().Rotate(0.f, Delta * 360.f, 0.f);
 
 	world.updateChunks(Camera);

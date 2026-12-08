@@ -1,6 +1,7 @@
 #include "planet_world.hpp"
 #include "Factories/VkImageFactory.hpp"
 #include "Factories/VkMeshFactory.hpp"
+#include "cubesphere/coordinates.hpp"
 
 GPlanetWorld::GPlanetWorld(std::shared_ptr<RenderScope> InScope)
 	: IWorld(InScope)
@@ -21,27 +22,89 @@ GPlanetWorld::~GPlanetWorld()
 	_debugSphere = nullptr;
 }
 
+const std::map<CubeSide, std::array<int, 3>> m = {
+	{CubeSide::Bottom, 	std::array<int, 3>{0,2,1}},
+	{CubeSide::Up, 		std::array<int, 3>{0,2,1}},
+	{CubeSide::Left,	std::array<int, 3>{1,2,0}},
+	{CubeSide::Right,	std::array<int, 3>{1,2,0}},
+	{CubeSide::Back,	std::array<int, 3>{0,1,2}},
+	{CubeSide::Forward,	std::array<int, 3>{0,1,2}},
+};
+
 void GPlanetWorld::updateChunks(const GCamera &Camera)
 {
-	// return;
-#if 0
+#if 1
 	// TODO
-	int face = 0;
-	double dxy = 1.f / static_cast<float>(debug_subdivisions);
+	double d_xy = static_cast<float>(debug_subdivisions / 8);
+	double dxy = 1.f / static_cast<float>(debug_subdivisions / 8);
+	glm::dvec3 rotate = glm::dvec3{0};
 
-	glm::dvec3 center = Camera.GetWorldMatrix().GetPosition();
-	glm::dvec3 dir = glm::normalize(center);
+	glm::dvec3 planetOrigin = glm::dvec3{0};
+	glm::dvec3 cameraOrigin = Camera.GetWorldMatrix().GetPosition();
+	glm::dvec3 dir = glm::normalize(cameraOrigin - planetOrigin);
 
-	double s = dir.x / dir.y;
-	double t = dir.z / dir.y;
+	double s = 0; 
+	double t = 0; 
+	int rgMod = 1;
 
-	uint32_t x = floor((s * 0.5 + 0.5) / dxy);
-	uint32_t y = floor((t * 0.5 + 0.5) / dxy);
+	auto side = GetSide(dir);
+	switch(side)
+	{
+		case (CubeSide::Bottom):
+			rgMod = -1;
+		case (CubeSide::Up):
+			s = dir.x / dir.y;
+			t = dir.z / dir.y;
+			// rotate.x = 0;
+			// rotate.z = 0;
+			break;
+		case (CubeSide::Left):
+			rgMod = -1;
+		case (CubeSide::Right):
+			s = dir.y / dir.x;
+			t = dir.z / dir.x;
+			// rotate.y = -90;
+			// rotate.z = -90;
+			break;
+		case (CubeSide::Back):
+			rgMod = -1;
+		case (CubeSide::Forward):
+			s = dir.x / dir.z;
+			t = dir.y / dir.z;
+			// rotate.x = 90;
+			// rotate.z = 90;
+			break;
+	}
+	
+	glm::dquat rot = glm::dvec3(glm::radians(rotate.x), glm::radians(rotate.y), glm::radians(rotate.z));
+	
+	uint32_t x = static_cast<uint32_t>(floor((s / 2 + .5) * (d_xy)));
+	uint32_t y = static_cast<uint32_t>(floor((t / 2 + .5) * (d_xy)));
+	
+	glm::dvec3 v_0{0};
+	glm::dvec3 v_1{0};
+	glm::dvec3 v_2{0};
+	glm::dvec3 v_3{0};
 
-	MeshVertex v0{.position = earth_radius * glm::normalize(glm::dvec3(x * dxy - 0.5, 0.5, y * dxy - 0.5))};
-	MeshVertex v1{.position = earth_radius * glm::normalize(glm::dvec3((x + 1) * dxy - 0.5, 0.5, y * dxy - 0.5))};
-	MeshVertex v2{.position = earth_radius * glm::normalize(glm::dvec3(x * dxy - 0.5, 0.5, (y + 1) * dxy - 0.5))};
-	MeshVertex v3{.position = earth_radius * glm::normalize(glm::dvec3((x + 1) * dxy - 0.5, 0.5, (y + 1) * dxy - 0.5))};
+	auto arr = m.at(side);
+
+	v_0[arr[0]] = x;
+	v_1[arr[0]] = x + 1;
+	v_2[arr[0]] = x;
+	v_3[arr[0]] = x + 1;
+	v_0[arr[1]] = y;
+	v_1[arr[1]] = y;
+	v_2[arr[1]] = y + 1;
+	v_3[arr[1]] = y + 1;
+	v_0[arr[2]] = d_xy;
+	v_1[arr[2]] = d_xy;
+	v_2[arr[2]] = d_xy;
+	v_3[arr[2]] = d_xy;
+
+	MeshVertex v0{.position = rgMod * GEllipsoid::Rg * glm::normalize(v_0 - (d_xy * .5))};
+	MeshVertex v1{.position = rgMod * GEllipsoid::Rg * glm::normalize(v_1 - (d_xy * .5))};
+	MeshVertex v2{.position = rgMod * GEllipsoid::Rg * glm::normalize(v_2 - (d_xy * .5))};
+	MeshVertex v3{.position = rgMod * GEllipsoid::Rg * glm::normalize(v_3 - (d_xy * .5))};
 
 	v0.normal = glm::normalize(v0.position);
 	v1.normal = glm::normalize(v1.position);
@@ -137,21 +200,27 @@ void GPlanetWorld::_redrawDirtyChunks()
 
 void GPlanetWorld::_initDebug()
 {
-	auto mesh = GVkMeshFactory::QuadrilateralSphere(Scope, GEllipsoid::Rg, debug_subdivisions);
+	auto mesh = GVkMeshFactory::QuadrilateralSphere(
+		  Scope
+		, GEllipsoid::Rg
+		, debug_subdivisions);
 
 	MaterialDescriptor debugMaterial;
 	debugMaterial.SubmeshTextures.push_back(TexturePack{.Albedo = GVkImageFactory::SolidColor(Scope, COLOR(255, 255, 0))});
 	debugMaterial.PolygonMode = VK_POLYGON_MODE_LINE;
+	debugMaterial.CullMode = VK_CULL_MODE_NONE;
 
 	_debugSphere = NewActor();
-	_debugSphere->Translate({0, -6360.f * 1e3, 0});
+	// _debugSphere->Translate({0, -GEllipsoid::Rg, 0});
 	_debugSphere->AddComponent<GDrawable>(mesh, GMeshMaterial::Create(Scope, debugMaterial));
 
 	MaterialDescriptor chunkMaterial;
 	chunkMaterial.SubmeshTextures.push_back(TexturePack{.Albedo = GVkImageFactory::SolidColor(Scope, COLOR(255, 0, 0))});
 	chunkMaterial.CullMode = VK_CULL_MODE_NONE;
+	chunkMaterial.PolygonMode = VK_POLYGON_MODE_FILL;
 	_debugMaterial = GMeshMaterial::Create(Scope, chunkMaterial);
 
 	_debugChunkArea = NewActor();
-	_debugChunkArea->Translate({0, -6360.f * 1e3, 0});
+	// _debugChunkArea->AddComponent<GDrawable>(nullptr, _debugMaterial);
+	_debugChunkArea->Translate({0, -512.f, 0});
 }

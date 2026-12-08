@@ -70,6 +70,13 @@ void GUI::_cameraPos(const GCamera &Camera, const GPlanetWorld &World)
 	glm::dvec3 voxelPosToCheck = glm::floor((globalVoxelPos - globalChunkPos) / static_cast<double>(VOXEL_SIZE));
 	ImGui::Text("Voxel %3.2f %3.2f %3.2f", voxelPosToCheck.x, voxelPosToCheck.y, voxelPosToCheck.z);
 	ImGui::Text("Camera %3.2f %3.2f %3.2f", pos.x, pos.y, pos.z);
+
+	auto dir = glm::normalize(pos);
+	double s = dir.x / dir.y;
+	double t = dir.z / dir.y;
+	// double t2 = dir.z / dir.y;
+	ImGui::Text("Camera %3.5f %3.5f", s,t);
+	ImGui::Text("Camera %3.f %3.f %3.f", World.radians.x, World.radians.y, World.radians.z);
 	ImGui::Text("Chunks %d", World._atlass.GetChunks().size());
 }
 

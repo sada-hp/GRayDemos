@@ -1,9 +1,11 @@
 #pragma once
 #include "chunk_loader.hpp"
 #include "noise/SimplexNoise.h"
+using TChunkAddr = glm::i64vec3;
 
-class SimplexNoiseLoader : public IChunkLoader
+class SimplexNoiseLoader : public IChunkLoader<TChunkAddr>
 {
+
 private:
     int _chunkSide;
     SimplexNoise _noise;
@@ -18,5 +20,5 @@ public:
     /// <summary>
     /// Сгенерируем белый шум
     /// </summary>
-    Chunk LoadChunk(int64_t x, int64_t y, int64_t z) override;
+    Chunk LoadChunk(TChunkAddr addr) override;
 };

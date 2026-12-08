@@ -37,6 +37,14 @@ protected:
 	void _updateCamera(float Delta);
 	void Update(float Delta) override;
 
+private:
+	std::map<GEnums::EKey, GEnums::EAction> lastAction = {};
+	bool Released(GEnums::EKey key){
+		bool r = lastAction[key] == GEnums::EAction::Press && keyStates[key] == GEnums::EAction::Release;
+		lastAction[key] = keyStates[key];
+		return r;
+	}
+
 public:
 	GPlanetApplication();
 	virtual ~GPlanetApplication();

@@ -11,7 +11,7 @@
 class GPlanetWorld : public IWorld
 {
 private:
-	constexpr static uint32_t debug_subdivisions = 512;
+	constexpr static uint32_t debug_subdivisions = 64;
 
 	std::shared_ptr<GGPuMemoryPool> _vertexMemoryPool;
 	std::shared_ptr<GGPuMemoryPool> _indexMemoryPool;
@@ -27,6 +27,7 @@ public:
 	ChunkAtlass _atlass;
 	ChunkMeshfactory _meshFactory;
 
+	glm::vec3 radians = {};
 public:
 	GPlanetWorld(std::shared_ptr<RenderScope> Scope);
 	virtual ~GPlanetWorld();

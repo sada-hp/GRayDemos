@@ -2,6 +2,7 @@
 #include "chunk_loader.hpp"
 #include <functional>
 #include "noise/MurmurHash3.h"
+using TChunkAddr = glm::i64vec3;
 
 struct NoiseParams {
 	/// <summary>
@@ -25,7 +26,7 @@ struct NoiseParams {
 	uint32_t out;
 };
 
-class WhiteNoiseLoader : public IChunkLoader {
+class WhiteNoiseLoader : public IChunkLoader<TChunkAddr> {
 private:
 	uint32_t _seed;
 	uint32_t _chunkSide;
@@ -40,7 +41,7 @@ public:
 	/// <summary>
 	/// Сгенерируем белый шум
 	/// </summary>
-	Chunk LoadChunk(int64_t x, int64_t y, int64_t z) override;
+	Chunk LoadChunk(TChunkAddr addr) override;
 
 	Chunk LoadCustomFuncChunk(int64_t x, int64_t y, int64_t z, std::function<Voxel(NoiseParams&)> func) ;
 };

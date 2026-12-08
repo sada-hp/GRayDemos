@@ -24,7 +24,7 @@ void ChunkAtlass::RecalculateAll(float c_x, float c_y, float c_z)
 		y = _center[1] - offset + (y * _chunk_size);
 		z = _center[2] - offset + z * _chunk_size;
 
-		Chunk c = _loader->LoadChunk(x, y - 6360.f * 1e3, z);
+		Chunk c = _loader->LoadChunk(glm::i64vec3{x, y - 6360.f * 1e3, z});
 
 		c.dirty = true;
 		c.pool_index = ind;
@@ -74,7 +74,7 @@ void ChunkAtlass::RecalculateDelta(glm::dvec3 pos)
 						// Куда поставить новый чанк
 						glm::ivec3 c_to_c = new_ + c_to_d * -1;
 
-						Chunk c = _loader->LoadChunk(c_to_c.x, c_to_c.y - 6360.f * 1e3, c_to_c.z);
+						Chunk c = _loader->LoadChunk(glm::i64vec3 {c_to_c.x, c_to_c.y - 6360.f * 1e3, c_to_c.z});
 
 						// инициализируем новый чанк
 						c.pool_index = ch->second.pool_index;

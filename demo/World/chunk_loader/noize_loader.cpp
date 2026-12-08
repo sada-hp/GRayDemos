@@ -1,9 +1,9 @@
 #include "iostream"
 #include "noize_loader.hpp"
 
-Chunk WhiteNoiseLoader::LoadChunk(int64_t x, int64_t y, int64_t z)
+Chunk WhiteNoiseLoader::LoadChunk(TChunkAddr addr)
 {
-	return LoadCustomFuncChunk(x, y, z, [](NoiseParams &params)
+	return LoadCustomFuncChunk(addr.x, addr.y, addr.z, [](NoiseParams &params)
 							   {
 			Voxel v = { 0 };
 			v.type = (params.out >> 24) < 0b1111 ? 1 : 0;

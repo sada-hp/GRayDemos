@@ -6,6 +6,8 @@
 #include <vector>
 #include <memory>
 
+using TChunkAddr = glm::i64vec3;
+
 class ChunkAtlass
 {
 private:
@@ -18,7 +20,7 @@ private:
 	/// Радиус отображаемых чанков
 	int32_t _visible_radius;
 
-	std::unique_ptr<IChunkLoader> _loader;
+	std::unique_ptr<IChunkLoader<TChunkAddr>> _loader;
 
 	glm::ivec3 _center = glm::ivec3{0};
 
